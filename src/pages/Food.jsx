@@ -1,9 +1,10 @@
 // Journal alimentaire : repas du jour, ajout rapide, favoris, aliments perso.
 import { useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight, Plus, X, Star, Search, Trash2, Zap, Coffee, Sun, Moon, Cookie } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, X, Star, Search, Trash2, Zap, Coffee, Sun, Moon, Cookie, ScanBarcode } from 'lucide-react'
 import { useStore } from '../store.jsx'
 import { useFx, vibrate } from '../components/Fx.jsx'
 import Sheet from '../components/Sheet.jsx'
+import BarcodeScanner from '../components/BarcodeScanner.jsx'
 import { FOODS, portion, normalize } from '../data/foods.js'
 import { today, addDays, relativeLabel } from '../lib/dates.js'
 import { getDay, dayTotals } from '../lib/calc.js'
@@ -75,6 +76,11 @@ export default function Food({ sub }) {
         </div>
       </div>
 
+      {/* Raccourci scanner */}
+      <button className="btn cyan block" onClick={() => setSheet({ slot: defaultSlot(), tab: 'scan' })}>
+        <ScanBarcode size={20} /> Scanner un produit
+      </button>
+
       {/* Favoris en un clic */}
       {s.state.favorites.length > 0 && (
         <div>
@@ -124,7 +130,7 @@ export default function Food({ sub }) {
         )
       })}
 
-      <AddFoodSheet open={!!sheet} slot={sheet?.slot} date={date} onClose={() => setSheet(null)} />
+      <AddFoodSheet open={!!sheet} slot={sheet?.slot} initialTab={sheet?.tab} date={date} onClose={() => setSheet(null)} />
     </div>
   )
 }
@@ -142,10 +148,12 @@ function MacroBar({ label, v, g, color }) {
 // ---------------------------------------------------------------
 // Panneau d'ajout : recherche d'aliments, favoris, saisie rapide, création.
 // ---------------------------------------------------------------
-function AddFoodSheet({ open, onClose, slot: initialSlot, date }) {
+function AddFoodSheet({ open, onClose, slot: initialSlot, date, initialTab = 'aliments' }) {
   const s = useStore()
   const fx = useFx()
-  const [tab, setTab] = useState('aliments')
+  const [tab, setTab] = useState(initialTab)
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) { setWasOpen(open); if (open) setTab(initialTab) }
   const [q, setQ] = useState('')
   const [picked, setPicked] = useState(null)
   const [grams, setGrams] = useState(100)
@@ -182,7 +190,7 @@ function AddFoodSheet({ open, onClose, slot: initialSlot, date }) {
       <div className="col" style={{ gap: 14 }}>
         {slotChips}
         <div className="tabs">
-          {[['aliments', 'Aliments'], ['favoris', 'Favoris'], ['rapide', 'Rapide'], ['creer', 'Créer']].map(([id, l]) => (
+          {[['aliments', 'Aliments'], ['scan', 'Scan'], ['favoris', 'Favoris'], ['rapide', 'Rapide'], ['creer', 'Créer']].map(([id, l]) => (
             <button key={id} className={tab === id ? 'on' : ''} onClick={() => { setTab(id); setPicked(null) }}>{l}</button>
           ))}
         </div>
@@ -209,8 +217,12 @@ function AddFoodSheet({ open, onClose, slot: initialSlot, date }) {
           </>
         )}
 
-        {tab === 'aliments' && picked && (
+        {(tab === 'aliments' || tab === 'scan') && picked && (
           <PortionPicker food={picked} grams={grams} setGrams={setGrams} onBack={() => setPicked(null)} onAdd={add} />
+        )}
+
+        {tab === 'scan' && !picked && (
+          <BarcodeScanner onFound={(f) => { setPicked(f); setGrams(f.unit?.g || 100) }} />
         )}
 
         {tab === 'favoris' && (

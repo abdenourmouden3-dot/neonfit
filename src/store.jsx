@@ -157,7 +157,12 @@ export function StoreProvider({ children }) {
       setSleep: (date, h) => day(date, (d) => ({ ...d, sleep: h })),
       setWorkout: (date, w) => day(date, (d) => ({ ...d, workout: w })),
 
-      addCustomFood: (f) => core((s) => ({ customFoods: [...s.customFoods, { ...f, id: 'perso-' + uid(), cat: 'Mes aliments' }] })),
+      /** Ajoute un aliment perso et le renvoie (avec son identifiant). */
+      addCustomFood: (f) => {
+        const food = { ...f, id: 'perso-' + uid(), cat: f.barcode ? 'Scannés' : 'Mes aliments' }
+        core((s) => ({ customFoods: [...s.customFoods, food] }))
+        return food
+      },
       removeCustomFood: (id) => core((s) => ({ customFoods: s.customFoods.filter((f) => f.id !== id) })),
 
       addFavorite: (fav) => core((s) => ({ favorites: [...s.favorites, { ...fav, id: uid() }] })),
