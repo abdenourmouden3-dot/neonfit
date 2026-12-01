@@ -3,6 +3,7 @@
 // Tout est CALCULÉ à partir des données brutes (rien n'est stocké en double),
 // donc tout reste cohérent entre téléphone et ordinateur.
 import { today, addDays, weekDays, diffDays, shortDate } from './dates.js'
+import { sessionStats, trainingHistory, formatVolume, setLabel } from './training.js'
 
 // ---------- Objectifs nutritionnels ----------
 
@@ -124,7 +125,7 @@ export function streaks(state) {
 // ---------- XP & niveaux ----------
 
 export const XP = {
-  meal: 5, mealMax: 6, protein: 25, workout: 50, glass: 2,
+  meal: 5, mealMax: 6, protein: 25, workout: 50, glass: 2, set: 2, setMax: 40, record: 30,
   waterGoal: 15, sleep: 10, weighIn: 10, onTarget: 20,
 }
 
@@ -135,7 +136,7 @@ export function dayXp(day, tg, profile) {
   let xp = Math.min(day.meals?.length || 0, XP.mealMax) * XP.meal
   if (tot.p >= tg.protein) xp += XP.protein
   if ((day.meals?.length || 0) >= 2 && Math.abs(tot.kcal - tg.kcal) <= tg.kcal * 0.1) xp += XP.onTarget
-  if (day.workout) xp += XP.workout
+  if (day.workout) xp += XP.workout + Math.min(sessionStats(day.workout).sets * XP.set, XP.setMax)
   const glasses = Math.floor((day.water || 0) / 250)
   xp += Math.min(glasses, Math.ceil(profile.waterGoal / 250)) * XP.glass
   if ((day.water || 0) >= profile.waterGoal) xp += XP.waterGoal
@@ -145,6 +146,7 @@ export function dayXp(day, tg, profile) {
 
 export function totalXp(state, tg) {
   let xp = (state.weights?.length || 0) * XP.weighIn
+  xp += trainingHistory(state).records.length * XP.record
   for (const day of Object.values(state.days)) xp += dayXp(day, tg, state.profile)
   return xp
 }
@@ -191,7 +193,11 @@ function counts(state, tg) {
     if (d.sleep && d.sleep >= state.profile.sleepGoal) sleepDays++
   }
   perfectWeeks = Object.values(weeks).filter((n) => n >= state.profile.gymPerWeek).length
-  return { meals, workouts, proteinDays, waterDays, sleepDays, perfectWeeks }
+  const th = trainingHistory(state)
+  return {
+    meals, workouts, proteinDays, waterDays, sleepDays, perfectWeeks,
+    records: th.records.length, totalSets: th.totalSets, tonnes: th.totalVolume / 1000,
+  }
 }
 
 // icon = nom d'icône lucide ; get = valeur actuelle ; goal = seuil
@@ -206,6 +212,12 @@ const BADGE_DEFS = [
   { id: 'gym-50', name: 'Habitué de la salle', desc: '50 séances', icon: 'Dumbbell', key: 'workouts', goal: 50 },
   { id: 'gym-100', name: 'Centurion', desc: '100 séances', icon: 'Trophy', key: 'workouts', goal: 100 },
   { id: 'week-perfect', name: 'Semaine parfaite', desc: 'Atteindre ton objectif de séances sur une semaine', icon: 'CalendarCheck', key: 'perfectWeeks', goal: 1 },
+  { id: 'pr-1', name: 'Premier record', desc: 'Battre un record perso', icon: 'Trophy', key: 'records', goal: 1 },
+  { id: 'pr-10', name: 'Collectionneur de records', desc: '10 records battus', icon: 'Medal', key: 'records', goal: 10 },
+  { id: 'pr-50', name: 'Machine de guerre', desc: '50 records battus', icon: 'Crown', key: 'records', goal: 50 },
+  { id: 'sets-100', name: '100 séries', desc: '100 séries validées', icon: 'Dumbbell', key: 'totalSets', goal: 100 },
+  { id: 'tonnes-10', name: '10 tonnes', desc: '10 t soulevées au total', icon: 'Zap', key: 'tonnes', goal: 10 },
+  { id: 'tonnes-100', name: '100 tonnes', desc: '100 t soulevées au total', icon: 'Gem', key: 'tonnes', goal: 100 },
   { id: 'kg-1', name: 'Premier kilo', desc: '−1 kg', icon: 'TrendingDown', key: 'lost', goal: 1 },
   { id: 'kg-5', name: '−5 kg', desc: 'Cinq kilos envolés', icon: 'TrendingDown', key: 'lost', goal: 5 },
   { id: 'kg-10', name: '−10 kg', desc: 'Dix kilos ! Énorme.', icon: 'Medal', key: 'lost', goal: 10 },
@@ -268,6 +280,9 @@ export function weeklyReport(state, tg, anyDayOfWeek) {
     kcalOnTarget: tots.filter((t) => Math.abs(t.kcal - tg.kcal) <= tg.kcal * 0.1).length,
     workouts, workoutCount: workouts.length,
     workoutMinutes: workouts.reduce((s, w) => s + (Number(w.duration) || 0), 0),
+    sets: workouts.reduce((s, w) => s + sessionStats(w).sets, 0),
+    volume: workouts.reduce((s, w) => s + sessionStats(w).volume, 0),
+    weekRecords: trainingHistory(state).records.filter((x) => x.date >= days[0] && x.date <= days[6]),
     avgWater: Math.round(avg(waters)),
     waterHit: waters.filter((w) => w >= p.waterGoal).length,
     avgSleep: sleeps.length ? +avg(sleeps).toFixed(1) : null,
@@ -291,8 +306,9 @@ export function reportText(r, state, tg, extra) {
     `   Total perdu depuis le début : ${f(ws.lost)} kg • IMC ${f(ws.bmi)}`,
     `🍽️ Jours notés : ${r.loggedDays}/7 • moyenne ${r.avgKcal} kcal/j • ${r.avgProtein} g protéines/j`,
     `   Objectif protéines atteint ${r.proteinHit}/7 j • calories dans la cible (±10 %) ${r.kcalOnTarget}/7 j`,
-    `🏋️ Séances : ${r.workoutCount}/${p.gymPerWeek} (${r.workoutMinutes} min)` +
+    `🏋️ Séances : ${r.workoutCount}/${p.gymPerWeek} (${r.workoutMinutes} min, ${r.sets} séries, ${formatVolume(r.volume)} soulevés)` +
       (r.workouts.length ? ' — ' + r.workouts.map((w) => w.type).join(', ') : ''),
+    ...(r.weekRecords.length ? ['🏆 Records battus : ' + r.weekRecords.map((x) => `${x.name} (${setLabel(x.mode, x.set)})`).join(', ')] : []),
     `💧 Eau : ${f(r.avgWater / 1000)} L/j en moyenne • objectif atteint ${r.waterHit}/7 j`,
     `😴 Sommeil moyen : ${r.avgSleep == null ? '—' : f(r.avgSleep) + ' h'}`,
     `🔥 Série actuelle : ${extra.streak} j • niveau ${extra.level} • +${r.xp} XP cette semaine`,

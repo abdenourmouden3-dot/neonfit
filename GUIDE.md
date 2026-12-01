@@ -101,6 +101,9 @@ Ce que tu as noté avant de te connecter est envoyé dans ton cloud.
 | Objectifs (Mifflin-St Jeor, activité, déficit, plancher 1800 kcal, macros) | `src/lib/calc.js` → `computeTargets` |
 | XP, niveaux, évolution de l'avatar, badges, séries | `src/lib/calc.js` |
 | Base d'aliments (pour 100 g) | `src/data/foods.js` (tu peux en ajouter) |
+| Scanner de code-barres (Open Food Facts) | `src/components/BarcodeScanner.jsx`, `src/lib/openfoodfacts.js` |
+| Carnet de musculation (séries, records, chrono) | `src/pages/Workout.jsx`, `src/lib/training.js` |
+| Liste des exercices (images free-exercise-db) | `src/data/exercises.js` |
 | Phrases de motivation | `src/data/quotes.js` |
 | Sauvegarde locale + synchro Firebase | `src/store.jsx`, `src/lib/firebase.js` |
 | Écrans | `src/pages/` |

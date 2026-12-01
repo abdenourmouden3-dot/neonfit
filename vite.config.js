@@ -38,6 +38,16 @@ export default defineConfig({
         // Les requêtes vers Firebase ne passent pas par le cache :
         // Firestore gère lui-même son mode hors ligne.
         navigateFallbackDenylist: [/^\/__\//],
+        // Images des exercices : gardées en cache après le 1er affichage (dispo hors ligne).
+        runtimeCaching: [{
+          urlPattern: /^https:\/\/raw\.githubusercontent\.com\/yuhonas\/free-exercise-db\//,
+          handler: 'CacheFirst',
+          options: {
+            cacheName: 'exercise-images',
+            expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 365 },
+            cacheableResponse: { statuses: [0, 200] },
+          },
+        }],
       },
     }),
   ],

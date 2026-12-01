@@ -23,8 +23,8 @@ const TABS = [
 // Navigation simple par "hash" (#repas, #sport/bilan…) → le bouton retour du téléphone marche.
 function useHashRoute() {
   const read = () => {
-    const [tab = 'accueil', sub = ''] = window.location.hash.replace('#', '').split('/')
-    return { tab: TABS.some((t) => t.id === tab) ? tab : 'accueil', sub }
+    const [tab = 'accueil', sub = '', ...rest] = decodeURIComponent(window.location.hash.replace('#', '')).split('/')
+    return { tab: TABS.some((t) => t.id === tab) ? tab : 'accueil', sub, param: rest.join('/') }
   }
   const [route, setRoute] = useState(read)
   useEffect(() => {
@@ -32,7 +32,7 @@ function useHashRoute() {
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)
   }, [])
-  const go = (tab, sub = '') => { window.location.hash = sub ? `${tab}/${sub}` : tab }
+  const go = (tab, sub = '', param = '') => { window.location.hash = [tab, sub, param].filter(Boolean).join('/') }
   return [route, go]
 }
 
@@ -102,7 +102,7 @@ export default function App() {
     <div className="app">
       <div className="bg-fx" />
       <GameWatcher />
-      <Page key={route.tab} sub={route.sub} go={go} />
+      <Page key={route.tab + route.sub + route.param} sub={route.sub} param={route.param} go={go} />
       <nav className="nav" aria-label="Navigation principale">
         {TABS.map(({ id, label, Icon }) => (
           <button key={id} className={route.tab === id ? 'on' : ''} onClick={() => go(id)} aria-current={route.tab === id}>

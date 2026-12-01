@@ -31,6 +31,7 @@ const initialState = () => ({
   profile: { ...DEFAULT_PROFILE },
   weights: [],
   customFoods: [],
+  customExercises: [],
   favorites: [],
   seen: { level: 1, badges: [] },
   days: {},
@@ -38,7 +39,7 @@ const initialState = () => ({
 
 /** Champs du document "cœur" (tout sauf les journées). */
 const pickCore = (s) => ({
-  profile: s.profile, weights: s.weights, customFoods: s.customFoods,
+  profile: s.profile, weights: s.weights, customFoods: s.customFoods, customExercises: s.customExercises || [],
   favorites: s.favorites, seen: s.seen,
 })
 
@@ -156,6 +157,15 @@ export function StoreProvider({ children }) {
       setWater: (date, ml) => day(date, (d) => ({ ...d, water: Math.max(0, ml) })),
       setSleep: (date, h) => day(date, (d) => ({ ...d, sleep: h })),
       setWorkout: (date, w) => day(date, (d) => ({ ...d, workout: w })),
+      /** Modifie la séance d'un jour : fn(ancienne séance ou null) => nouvelle séance. */
+      updateWorkout: (date, fn) => day(date, (d) => ({ ...d, workout: fn(d.workout || null) })),
+
+      addCustomExercise: (ex) => {
+        const item = { ...ex, id: 'perso-' + uid(), custom: true }
+        core((s) => ({ customExercises: [...(s.customExercises || []), item] }))
+        return item
+      },
+      removeCustomExercise: (id) => core((s) => ({ customExercises: (s.customExercises || []).filter((e) => e.id !== id) })),
 
       /** Ajoute un aliment perso et le renvoie (avec son identifiant). */
       addCustomFood: (f) => {
@@ -179,7 +189,7 @@ export function StoreProvider({ children }) {
         const next = {
           ...base,
           profile: { ...base.profile, ...data.profile },
-          weights: data.weights || [], customFoods: data.customFoods || [],
+          weights: data.weights || [], customFoods: data.customFoods || [], customExercises: data.customExercises || [],
           favorites: data.favorites || [], seen: { ...base.seen, ...data.seen }, days: data.days || {},
         }
         apply(() => next, { core: true })

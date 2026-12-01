@@ -84,7 +84,7 @@ export default function Home({ go }) {
       <div className="quick">
         <button onClick={addWater}><span className="qi" style={{ background: 'var(--g-water)', color: '#031421' }}><GlassWater size={20} /></span>+250 ml</button>
         <button onClick={() => go('repas', 'ajout')}><span className="qi" style={{ background: 'var(--g-kcal)', color: '#1a0612' }}><Utensils size={20} /></span>Repas</button>
-        <button onClick={() => go('sport', 'seance')}><span className="qi" style={{ background: 'var(--g-sport)', color: '#0b1a03' }}><Dumbbell size={20} /></span>Séance</button>
+        <button onClick={() => go('sport', 'carnet', t)}><span className="qi" style={{ background: 'var(--g-sport)', color: '#0b1a03' }}><Dumbbell size={20} /></span>Séance</button>
         <button onClick={() => setWeighOpen(true)}><span className="qi" style={{ background: 'var(--g-prot)', color: '#fff' }}><Scale size={20} /></span>Pesée</button>
       </div>
 
