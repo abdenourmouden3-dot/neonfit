@@ -25,12 +25,14 @@ export default function ExercisePicker({ open, onClose, onPick, exclude = [] }) 
   }, [q, group, list, done])
 
   const close = () => { setQ(''); setCreating(false); onClose() }
-  const pick = (e) => { onPick(e); close() }
+  // On ferme d'abord le clavier (sur téléphone il décale l'écran), puis on ajoute.
+  const pick = (e) => { document.activeElement?.blur?.(); onPick(e); close() }
 
   return (
     <Sheet open={open} onClose={close} title="Ajouter un exercice">
       {creating ? <CreateExercise onDone={(e) => { setCreating(false); if (e) pick(e) }} /> : (
         <div className="col" style={{ gap: 12 }}>
+          <div className="picker-top col" style={{ gap: 10 }}>
           <div style={{ position: 'relative' }}>
             <Search size={18} className="dim" style={{ position: 'absolute', left: 14, top: 14 }} />
             <input placeholder="Développé, squat, curl…" value={q} onChange={(e) => setQ(e.target.value)} style={{ paddingLeft: 42 }} />
@@ -42,12 +44,13 @@ export default function ExercisePicker({ open, onClose, onPick, exclude = [] }) 
                 style={group === g.id ? { background: g.color, color: '#120a1c' } : undefined}>{g.label}</button>
             ))}
           </div>
-          <div className="list" style={{ maxHeight: '50dvh', overflowY: 'auto' }}>
+          </div>
+          <div className="list">
             {results.map((e) => {
               const taken = exclude.includes(e.id)
               const h = done[e.id]
               return (
-                <button key={e.id} className="item clickable" style={{ textAlign: 'left', opacity: taken ? 0.4 : 1 }} disabled={taken} onClick={() => pick(e)}>
+                <button key={e.id} type="button" className="item clickable pick-item" style={{ textAlign: 'left', opacity: taken ? 0.4 : 1 }} disabled={taken} onClick={() => pick(e)}>
                   <ExerciseImage ex={e} size={48} animate={false} />
                   <div className="grow" style={{ minWidth: 0 }}>
                     <div className="ellipsis">{e.name}</div>
@@ -58,6 +61,7 @@ export default function ExercisePicker({ open, onClose, onPick, exclude = [] }) 
                     </div>
                   </div>
                   {e.custom && <span className="tiny dim">perso</span>}
+                  {!taken && <span className="pick-plus" aria-hidden="true"><Plus size={18} /></span>}
                 </button>
               )
             })}

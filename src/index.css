@@ -54,6 +54,8 @@ body {
 }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; padding: 0; }
+/* Supprime le délai / double-tap zoom des navigateurs mobiles : chaque appui compte tout de suite. */
+button, a, input, select, textarea, label { touch-action: manipulation; }
 input, select, textarea {
   width: 100%;
   background: rgba(255, 255, 255, 0.05);
@@ -464,6 +466,14 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
 }
 .set-check:active { transform: scale(.88); }
 .set-row.done .set-check { background: var(--g-sport); color: #0b1a03; border-color: transparent; box-shadow: 0 0 18px rgba(182,255,59,.55); animation: pop .35s cubic-bezier(.3,1.6,.5,1); }
+
+/* Choix d'exercice : barre de recherche collée en haut, gros bouton "+" bien visible */
+.picker-top { position: sticky; top: -10px; z-index: 2; margin: -10px -16px 0; padding: 10px 16px 8px; background: var(--card-solid); }
+.pick-item { width: 100%; }
+.pick-item:active { background: rgba(0, 229, 255, .08); }
+.pick-plus { width: 38px; height: 38px; border-radius: 12px; flex: none; display: grid; place-items: center; background: var(--g-water); color: #031421; }
+.ex-card.just-added { animation: flashAdd 1.5s ease-out; }
+@keyframes flashAdd { 0%, 40% { box-shadow: 0 0 0 2px var(--cyan), 0 0 40px -4px rgba(0,229,255,.8); } }
 
 /* Chrono de repos flottant */
 .rest {

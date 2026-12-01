@@ -53,11 +53,21 @@ export default function Workout({ date, go }) {
   const addExercise = (ex) => {
     const last = lastPerformance(s.state, ex.id, date)
     const sets = last ? last.sets.map(copySet) : [emptySet(), emptySet(), emptySet()]
+    const newUid = uid()
     update((wk) => ({
       ...wk,
-      exercises: [...wk.exercises, { uid: uid(), exId: ex.id, name: ex.name, group: ex.group, mode: ex.mode, sets }],
+      exercises: [...wk.exercises, { uid: newUid, exId: ex.id, name: ex.name, group: ex.group, mode: ex.mode, sets }],
     }))
-    vibrate(10)
+    vibrate(15)
+    fx.toast(`${ex.name} ajouté ✓`, last ? 'Charges de la dernière fois pré-remplies' : 'Remplis tes séries puis valide-les ✓', Dumbbell)
+    // On fait défiler jusqu'au nouvel exercice et on le fait clignoter, pour bien le voir.
+    setTimeout(() => {
+      const el = document.getElementById('ex-' + newUid)
+      if (!el) return
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      el.classList.add('just-added')
+      setTimeout(() => el.classList.remove('just-added'), 1600)
+    }, 350)
   }
 
   const repeatLast = (prev) => {
@@ -222,7 +232,7 @@ function ExerciseCard({ ex, date, go, onToggle, onChange, onAddSet, onRemoveSet,
   const fields = ex.mode === 'temps' ? [['sec', 'sec']] : ex.mode === 'cardio' ? [['min', 'min'], ['km', 'km']] : [['kg', ex.mode === 'pdc' ? '+kg' : 'kg'], ['reps', 'reps']]
 
   return (
-    <div className={`card ex-card ${allDone ? 'complete' : ''}`} style={{ '--g': g.color }}>
+    <div id={'ex-' + ex.uid} className={`card ex-card ${allDone ? 'complete' : ''}`} style={{ '--g': g.color }}>
       <div className="row" style={{ alignItems: 'flex-start' }}>
         <button onClick={() => go('sport', 'exo', ex.exId)} aria-label="Voir la progression">
           <ExerciseImage ex={info} size={58} />
