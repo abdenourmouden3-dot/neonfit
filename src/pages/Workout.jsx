@@ -45,9 +45,12 @@ export default function Workout({ date, go }) {
   useEffect(() => { try { localStorage.setItem('neonfit-rest', String(restSec)) } catch { /* rien */ } }, [restSec])
 
   /** Modifie la séance (la crée si elle n'existe pas encore). */
-  const update = (fn) => s.updateWorkout(date, (old) => fn(old || {
-    type, duration: 0, notes: '', exercises: [], startedAt: isToday ? Date.now() : null,
-  }))
+  // Une séance validée "sans détails" (ou avec une ancienne version) n'a pas de liste
+  // d'exercices : on en crée une vide pour pouvoir y ajouter des exercices.
+  const update = (fn) => s.updateWorkout(date, (old) => {
+    const base = old || { type, duration: 0, notes: '', startedAt: isToday ? Date.now() : null }
+    return fn({ ...base, exercises: Array.isArray(base.exercises) ? base.exercises : [] })
+  })
   const updateEx = (u, fn) => update((wk) => ({ ...wk, exercises: wk.exercises.map((e) => (e.uid === u ? fn(e) : e)) }))
 
   const addExercise = (ex) => {

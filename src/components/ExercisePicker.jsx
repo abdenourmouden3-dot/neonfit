@@ -26,7 +26,15 @@ export default function ExercisePicker({ open, onClose, onPick, exclude = [] }) 
 
   const close = () => { setQ(''); setCreating(false); onClose() }
   // On ferme d'abord le clavier (sur téléphone il décale l'écran), puis on ajoute.
-  const pick = (e) => { document.activeElement?.blur?.(); onPick(e); close() }
+  // En cas de problème, on le dit au lieu de ne rien faire.
+  const pick = (e) => {
+    document.activeElement?.blur?.()
+    try { onPick(e) } catch (err) {
+      console.error(err)
+      alert(`Impossible d'ajouter l'exercice : ${err.message}`)
+    }
+    close()
+  }
 
   return (
     <Sheet open={open} onClose={close} title="Ajouter un exercice">
